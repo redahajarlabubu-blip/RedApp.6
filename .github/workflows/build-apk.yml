@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build RedApp Android APK
 
 on:
   push:
@@ -15,18 +15,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Locate Android Gradle project
-        id: android-project
-        shell: bash
-        run: |
-          if [ -f "./gradlew" ]; then
-            echo "project_dir=." >> "$GITHUB_OUTPUT"
-          elif [ -f "./android/gradlew" ]; then
-            echo "project_dir=android" >> "$GITHUB_OUTPUT"
-          else
-            echo "::error::No Gradle wrapper found. Add your native Android project (including gradlew, settings.gradle or settings.gradle.kts, and the app module) to the repository root or android/ folder."
-            exit 1
-          fi
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -38,18 +30,23 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Grant execute permission for gradlew
-        working-directory: ${{ steps.android-project.outputs.project_dir }}
-        run: chmod +x ./gradlew
+      - name: Generate Capacitor Android project
+        working-directory: RedApp-Native
+        shell: bash
+        run: |
+          chmod +x ./setup.sh
+          ./setup.sh
 
       - name: Build Debug APK
-        working-directory: ${{ steps.android-project.outputs.project_dir }}
-        run: ./gradlew assembleDebug
+        working-directory: RedApp-Native/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: redapp-debug-apk
-          path: ${{ steps.android-project.outputs.project_dir }}/app/build/outputs/apk/debug/*.apk
+          path: RedApp-Native/android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
